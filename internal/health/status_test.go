@@ -31,3 +31,11 @@ func TestStatus(t *testing.T) {
 	rep.EXPECT().Report(health.Healthy, "").Once()
 	s.Set(health.Healthy, "")
 }
+
+// The heartbeat keeps the monotonic reading, so a wall-clock jump (time sync) does not
+// make a beating component look silent.
+func TestStatus_LastBeatKeepsMonotonicClock(t *testing.T) {
+	s := health.NewStatus(nil, clocktest.New(time.Now()))
+	s.Beat()
+	assert.Contains(t, s.LastBeat().String(), "m=")
+}

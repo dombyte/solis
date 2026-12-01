@@ -13,7 +13,7 @@ import (
 type Status struct {
 	rep   Reporter
 	clock util.Clock
-	beat  atomic.Int64 // unix nanos, 0 = never
+	beat  atomic.Pointer[time.Time] // nil = never; keeps the monotonic reading
 	mu    sync.Mutex
 	state State
 }
@@ -25,7 +25,8 @@ func NewStatus(rep Reporter, clock util.Clock) *Status {
 
 // Beat records a heartbeat now (cheap atomic write).
 func (s *Status) Beat() {
-	s.beat.Store(s.clock.Now().UnixNano())
+	now := s.clock.Now()
+	s.beat.Store(&now)
 }
 
 // Set changes the state and reports the transition (no report if unchanged).
@@ -48,9 +49,8 @@ func (s *Status) State() State {
 
 // LastBeat returns the last heartbeat (zero if none).
 func (s *Status) LastBeat() time.Time {
-	n := s.beat.Load()
-	if n == 0 {
-		return time.Time{}
+	if t := s.beat.Load(); t != nil {
+		return *t
 	}
-	return time.Unix(0, n)
+	return time.Time{}
 }

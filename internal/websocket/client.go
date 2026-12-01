@@ -36,7 +36,7 @@ type Client struct {
 	log    zerolog.Logger
 	once   sync.Once
 	closed chan struct{}
-	active atomic.Int64
+	active atomic.Pointer[time.Time] // keeps the monotonic reading
 }
 
 func newClient(h *Hub, conn *websocket.Conn) *Client {
@@ -48,9 +48,13 @@ func newClient(h *Hub, conn *websocket.Conn) *Client {
 	return c
 }
 
-func (c *Client) touch() { c.active.Store(c.clock.Now().UnixNano()) }
+func (c *Client) touch() {
+	now := c.clock.Now()
+	c.active.Store(&now)
+}
 
-func (c *Client) lastActivity() time.Time { return time.Unix(0, c.active.Load()) }
+// lastActivity is only valid after the first touch (newClient does it).
+func (c *Client) lastActivity() time.Time { return *c.active.Load() }
 
 // enqueue queues a frame without blocking; false when the buffer is full or closed.
 func (c *Client) enqueue(b []byte) bool {
