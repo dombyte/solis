@@ -26,12 +26,13 @@ make assets | build | all | docker          # dists; ./solis with ldflags; both;
 go run ./cmd [-config <path>]               # server (default ./config.yaml)
 go run ./cmd backfill --years 0             # maintenance job (app stopped), exits 0/1
 go run ./cmd version                        # build info (also -version)
-cd frontend && npm run typecheck && npm run lint && npm run knip
+cd frontend && npm run typecheck && npm run lint && npm run knip && npm test
 ```
 
 - `make check` runs the same checks as CI (`checks.yml`: plus tidy check, mock drift,
-  frontend checks); run it by hand before every merge. `.golangci.yml` is the source of
-  the lint and size rules — don't relax it without a deviation in section 12.
+  frontend checks, tests and the frontend + docs builds); run it by hand before every
+  merge. `.golangci.yml` is the source of the lint and size rules — don't relax it without
+  a deviation in section 12.
 - Tool versions are pinned and bumped deliberately, same locally and in CI. Go tools
   (mockery, deadcode, govulncheck) are `tool` directives in `go.mod`, run with
   `go tool <name>` and bumped with `go get -tool <module>@vX.Y.Z`: a pinned `go run` checks
@@ -501,6 +502,7 @@ solis.Register{
 - New code comes with tests, bug fixes with a regression test. Coverage > 90 % per
   package; `cmd`/`app` are covered by a startup test.
 - Rollover/attribution and `period` tests cover midnight and DST (`Europe/Berlin`);
+  frontend logic is tested with Vitest (`*.test.ts` next to the source; no DOM tests yet);
   storage tests cover closed-period rejection and write-domain guards; HTTP tests use
   `httptest` + the mockery `ReadService` mock.
 
