@@ -33,8 +33,6 @@ COPY --from=frontend /frontend/dist ./frontend/dist
 COPY --from=docs /docs/dist ./docs/dist
 RUN CGO_ENABLED=0 go build \
     -ldflags="-w -s -X main.Version=${VERSION} -X main.Commit=${COMMIT} -X main.BuildDate=${BUILD_DATE} -X main.GoVersion=$(go env GOVERSION)" \
-    -a \
-    -installsuffix cgo \
     -o solis ./cmd
 
 
