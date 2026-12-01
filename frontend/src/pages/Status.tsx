@@ -144,7 +144,7 @@ export function Status(): React.ReactElement {
   // Windows back from today (0 = the window ending today).
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<{ id: string; day?: Date } | null>(null);
-  const { data, loadedKey, loading, error, load, abort } = useStatusOverview(SOURCES);
+  const { data, loadedKey, error, load, abort } = useStatusOverview(SOURCES);
 
   const end = useMemo(() => subDays(today, page * range), [today, page, range]);
   const start = useMemo(() => subDays(end, range - 1), [end, range]);
@@ -154,11 +154,21 @@ export function Status(): React.ReactElement {
   );
   const showsToday = isSameDay(end, today);
 
-  // One request per register for the shown window (again after midnight).
+  // Changes with every state change while today is shown: the live value below only holds
+  // the latest state, so a fault that came and went is read from the history.
+  const liveStates = showsToday
+    ? STATUS_IDS.map(id => {
+      const v = registerValues.get(id);
+      return statusText(v?.statusDecoded, v?.value);
+    }).join('|')
+    : '';
+
+  // One request per register for the shown window (again after midnight and on a state
+  // change).
   useEffect(() => {
     void load(start, end);
     return abort;
-  }, [load, abort, start, end]);
+  }, [load, abort, start, end, liveStates]);
   const current = loadedKey === rangeKey(start, end);
 
   const rows: StatusRowData[] = useMemo(() => STATUS_IDS.flatMap(id => {
@@ -182,9 +192,9 @@ export function Status(): React.ReactElement {
       text: statusText(value?.statusDecoded, value?.value),
       level: statusLevel(reg, value),
       received: value?.timestamp ? new Date(value.timestamp) : null,
-      days: !current || loading ? null : dayData ?? summarizeDays([], days, now),
+      days: !current ? null : dayData ?? summarizeDays([], days, now),
     }];
-  }), [registerMetadata, registerValues, data, days, now, loading, current, showsToday]);
+  }), [registerMetadata, registerValues, data, days, now, current, showsToday]);
 
   const changeRange = (r: Range) => {
     setStoredRange(r);

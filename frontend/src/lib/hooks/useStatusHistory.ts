@@ -39,7 +39,10 @@ export async function fetchChanges(id: string, source: string, start: Date, end:
   const toEntry = (h: WireEntry): StatusEntry => ({
     at: new Date(h.timestamp), text: statusText(h.status_decoded), level: statusLevelOf(id, h.status_decoded),
   });
-  return { entries: res.history.map(toEntry).reverse(), before: res.before ? toEntry(res.before) : null };
+  // At the row cap older changes are missing, so the state before the range says nothing
+  // about the days before the oldest returned change.
+  const before = res.history.length < STATUS_ROW_CAP && res.before ? toEntry(res.before) : null;
+  return { entries: res.history.map(toEntry).reverse(), before };
 }
 
 export interface UseStatusHistoryResult {

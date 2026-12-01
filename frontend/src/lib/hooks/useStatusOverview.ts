@@ -13,7 +13,6 @@ export interface UseStatusOverviewResult {
   data: Map<string, RangeChanges>;
   /** "start/end" (yyyy-MM-dd) of the range `data` belongs to; null before the first load. */
   loadedKey: string | null;
-  loading: boolean;
   /** Names the registers whose history failed to load. */
   error: string | null;
   /** Loads [start, end] for every register (one request each, in parallel). */
@@ -30,15 +29,14 @@ export function rangeKey(start: Date, end: Date): string {
 export function useStatusOverview(sources: OverviewSource[]): UseStatusOverviewResult {
   const [data, setData] = useState<Map<string, RangeChanges>>(new Map());
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const dataKeyRef = useRef<string | null>(null);
 
   const load = useCallback(async (start: Date, end: Date) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setLoading(true);
     const results = await Promise.allSettled(
       sources.map(s => fetchChanges(s.id, s.source, start, end, controller.signal)),
     );
@@ -49,13 +47,16 @@ export function useStatusOverview(sources: OverviewSource[]): UseStatusOverviewR
       if (r.status === 'fulfilled') next.set(sources[i].id, r.value);
       else failed.push(sources[i].id);
     });
-    setData(next);
-    setLoadedKey(rangeKey(start, end));
+    const key = rangeKey(start, end);
+    const reload = dataKeyRef.current === key;
+    dataKeyRef.current = key;
+    // A failed reload of the shown range (e.g. offline) keeps what was loaded before.
+    setData(prev => (reload ? new Map([...prev, ...next]) : next));
+    setLoadedKey(key);
     setError(failed.length > 0 ? `History unavailable for: ${failed.join(', ')}` : null);
-    setLoading(false);
   }, [sources]);
 
   const abort = useCallback(() => abortRef.current?.abort(), []);
 
-  return { data, loadedKey, loading, error, load, abort };
+  return { data, loadedKey, error, load, abort };
 }

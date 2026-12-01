@@ -467,7 +467,9 @@ solis.Register{
   gray no data) and the fault-free share ("100 %" only without any fault). A window of
   30 or 90 days on desktop (per browser, `solis.status.range`), always 30 in the compact
   layout; arrows page it back and forth, each window loaded with one request per register
-  (`before` gives the state at its start, the live value extends today). The row opens
+  (`before` gives the state at its start, ignored when the response hit the 1000-row cap;
+  the live value extends today, and a state change reloads a window showing today, keeping
+  the bars meanwhile). The row opens
   the status log (fixed 24-hour strip of a day, issues at least 3 px wide; the change
   list scrolls below it, grouped by day with durations; a week first, 30 days per "Load
   older"); the row's "Log" button opens it too, with a mouse a bar opens it on that day,
