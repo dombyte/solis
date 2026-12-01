@@ -408,3 +408,25 @@ func TestMaxDay(t *testing.T) {
 	assert.Equal(t, "2026-08-05", maxDay("", "2026-08-05"))
 	assert.Equal(t, "2026-08-06", maxDay("2026-08-06", "2026-08-05"))
 }
+
+// An outage across midnight must not keep yesterday's daily counters in the cache once
+// their day is force-closed: the dashboard would show them as today's.
+func TestPoll_OutageDropsForceClosedDailyValues(t *testing.T) {
+	e := newEnv(t, time.Date(2026, 8, 5, 22, 0, 0, 0, time.Local))
+	e.dev.set(33035, 300)
+	e.start()
+	e.waitPolls(1)
+
+	e.dev.connected.Store(false)
+	for range staleAfter {
+		require.True(t, e.clk.BlockUntil(1))
+		e.clk.Advance(pollEvery)
+	}
+	e.waitPolls(2) // live values dropped
+	require.NotNil(t, e.cache.Get("pv_energy_daily"), "the open day's counter stays")
+
+	require.True(t, e.clk.BlockUntil(1))
+	e.clk.Set(time.Date(2026, 8, 6, 1, 5, 0, 0, time.Local))
+	e.next()
+	assert.Nil(t, e.cache.Get("pv_energy_daily"))
+}

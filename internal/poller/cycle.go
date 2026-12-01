@@ -76,7 +76,7 @@ func (p *Poller) sleep(ctx context.Context, d time.Duration) error {
 // persist runs the write path: forced closes, day attribution, status changes, one
 // storage transaction, then cache replacement and PeriodClosed events.
 func (p *Poller) persist(ctx context.Context, values map[string]*solis.Value, now time.Time) error {
-	if err := p.forceClose(now); err != nil {
+	if _, err := p.forceClose(now); err != nil {
 		return err
 	}
 	w, cacheVals := p.attribute(values, now)
@@ -92,11 +92,16 @@ func (p *Poller) persist(ctx context.Context, values map[string]*solis.Value, no
 // closeUnread writes the due day closes of a cycle that read nothing (Modbus down, or
 // connected but not answering: an opened serial port says nothing about the inverter),
 // so an outage across midnight does not stall the closed-day watermarks (review ACQ-L5).
-// The cache is left untouched.
+// Once the live values were dropped, force-closed daily counters leave the cache too;
+// nothing else changes in it.
 func (p *Poller) closeUnread(ctx context.Context, now time.Time) {
-	if err := p.forceClose(now); err != nil {
+	forced, err := p.forceClose(now)
+	if err != nil {
 		p.d.Log.Error().Err(err).Msg("forced close failed")
 		return
+	}
+	if forced && p.failures >= staleAfter {
+		p.d.Cache.ReplaceDomain(eventbus.DomainPoller, maps.Clone(p.lastDaily), now)
 	}
 	w := storage.PollWrite{Close: p.closes()}
 	if len(w.Close) == 0 {
@@ -107,16 +112,18 @@ func (p *Poller) closeUnread(ctx context.Context, now time.Time) {
 	}
 }
 
-// forceClose queues the closes of every key behind the day it must have reached by now.
-func (p *Poller) forceClose(now time.Time) error {
+// forceClose queues the closes of every key behind the day it must have reached by now
+// and forgets their last values, which belong to a closed day; true = a key was closed.
+func (p *Poller) forceClose(now time.Time) (bool, error) {
 	forced, err := p.attr.ForceClose(now)
 	if err != nil {
-		return err
+		return false, err
 	}
 	for k, d := range forced {
 		p.pendingCloses[k] = maxDay(p.pendingCloses[k], d)
+		delete(p.lastDaily, k)
 	}
-	return nil
+	return len(forced) > 0, nil
 }
 
 // closes lists the pending day closes (kept until a write commits them).

@@ -225,7 +225,7 @@ func (p *Poller) pollCycle(ctx context.Context, start time.Time) {
 }
 
 // dropLive replaces the poller's cache domain with the daily counters only. They stay
-// valid without the inverter (the stored day rows are the same values); live power and
+// valid without the inverter until their day is force-closed (see closeUnread); live power and
 // status keys are removed, so subscribers see them as missing instead of frozen.
 func (p *Poller) dropLive(now time.Time) {
 	p.d.Cache.ReplaceDomain(eventbus.DomainPoller, maps.Clone(p.lastDaily), now)
