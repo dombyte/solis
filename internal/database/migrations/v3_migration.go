@@ -41,12 +41,6 @@ func (m *V3Migration) Up(ctx context.Context, tx *sql.Tx) error {
 	return normalizeStatusTimestamps(ctx, tx)
 }
 
-// Down drops the meta table; the original error_data timestamp layouts are not restored.
-func (m *V3Migration) Down(ctx context.Context, tx *sql.Tx) error {
-	_, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS meta`)
-	return err
-}
-
 // GetV3Migration returns a new V3Migration instance.
 func GetV3Migration() Migration {
 	return &V3Migration{}

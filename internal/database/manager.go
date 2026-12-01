@@ -34,7 +34,6 @@ type Settings struct {
 type Manager struct {
 	cfg      Settings
 	backup   *BackupConfig
-	registry *MigrationRegistry
 	executor *MigrationExecutor
 	clock    util.Clock
 	log      zerolog.Logger
@@ -44,11 +43,10 @@ type Manager struct {
 func NewManager(cfg Settings, backup *BackupConfig, clock util.Clock,
 	log zerolog.Logger,
 ) *Manager {
-	registry := NewMigrationRegistry()
-	registry.Register(migrations.GetV3Migration())
+	all := []Migration{migrations.GetV3Migration()}
 	return &Manager{
-		cfg: cfg, backup: backup, registry: registry,
-		executor: NewMigrationExecutor(registry, log), clock: clock, log: log,
+		cfg: cfg, backup: backup,
+		executor: NewMigrationExecutor(all, log), clock: clock, log: log,
 	}
 }
 

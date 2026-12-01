@@ -119,7 +119,7 @@ func TestUpgrade_Errors(t *testing.T) {
 	db = openDB(t)
 	_, err := db.Exec(`CREATE TABLE schema_version (id INTEGER)`)
 	require.NoError(t, err)
-	_, err = NewMigrationExecutor(NewMigrationRegistry(), zerolog.Nop()).
+	_, err = NewMigrationExecutor(nil, zerolog.Nop()).
 		GetCurrentVersion(context.Background(), db)
 	assert.ErrorContains(t, err, "failed to query schema version")
 }
@@ -130,14 +130,13 @@ func (failingMigration) Up(context.Context, *sql.Tx) error { return errors.New("
 
 func TestApplyPendingMigrations(t *testing.T) {
 	t.Parallel()
-	reg := NewMigrationRegistry()
-	exec := NewMigrationExecutor(reg, zerolog.Nop())
+	exec := NewMigrationExecutor(nil, zerolog.Nop())
 	db := openDB(t)
 	n, err := exec.ApplyPendingMigrations(context.Background(), db, 0)
 	require.NoError(t, err)
-	assert.Zero(t, n, "nothing registered")
+	assert.Zero(t, n, "nothing pending")
 
-	reg.Register(failingMigration{})
+	exec = NewMigrationExecutor([]Migration{failingMigration{}}, zerolog.Nop())
 	n, err = exec.ApplyPendingMigrations(context.Background(), db, 0)
 	require.ErrorContains(t, err, "failed to apply migration 1")
 	assert.ErrorContains(t, err, "broken")

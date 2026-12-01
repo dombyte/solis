@@ -1,3 +1,5 @@
+// Package database provides database lifecycle management: migrations, backups and
+// cleanup.
 package database
 
 import (
@@ -7,17 +9,37 @@ import (
 	"fmt"
 
 	"github.com/rs/zerolog"
+
+	"github.com/dombyte/solis/internal/database/migrations"
 )
+
+// Migration is an alias for migrations.Migration for convenience.
+type Migration = migrations.Migration
+
+// Schema versions of this release.
+const (
+	// CurrentSchemaVersion is the latest schema version that this application version
+	// supports. Increment it when adding a migration.
+	CurrentSchemaVersion = 3
+
+	// MinCompatibleVersion is the oldest schema this version can migrate. The V1/V2
+	// migrations were removed in v3, so older databases must be upgraded with a v2
+	// release first.
+	MinCompatibleVersion = 2
+)
+
+// SchemaVersionTableSQL is an alias for migrations.SchemaVersionTableSQL.
+const SchemaVersionTableSQL = migrations.SchemaVersionTableSQL
 
 // MigrationExecutor handles the execution of database migrations.
 type MigrationExecutor struct {
-	registry *MigrationRegistry
-	log      zerolog.Logger
+	migrations []Migration // ascending by version
+	log        zerolog.Logger
 }
 
 // NewMigrationExecutor creates a new MigrationExecutor.
-func NewMigrationExecutor(registry *MigrationRegistry, log zerolog.Logger) *MigrationExecutor {
-	return &MigrationExecutor{registry: registry, log: log}
+func NewMigrationExecutor(all []Migration, log zerolog.Logger) *MigrationExecutor {
+	return &MigrationExecutor{migrations: all, log: log}
 }
 
 // GetCurrentVersion retrieves the current schema version from the database.
@@ -50,7 +72,13 @@ func (e *MigrationExecutor) GetCurrentVersion(ctx context.Context, db *sql.DB) (
 // GetPendingMigrations returns all migrations that need to be applied.
 // These are migrations with version > currentVersion.
 func (e *MigrationExecutor) GetPendingMigrations(currentVersion int) []Migration {
-	return e.registry.GetMigrationsFrom(currentVersion)
+	var pending []Migration
+	for _, m := range e.migrations {
+		if m.Version() > currentVersion {
+			pending = append(pending, m)
+		}
+	}
+	return pending
 }
 
 // recordMigrationSQL marks a migration version as applied.

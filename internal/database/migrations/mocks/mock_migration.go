@@ -91,63 +91,6 @@ func (_c *MockMigration_Description_Call) RunAndReturn(run func() string) *MockM
 	return _c
 }
 
-// Down provides a mock function for the type MockMigration
-func (_mock *MockMigration) Down(ctx context.Context, tx *sql.Tx) error {
-	ret := _mock.Called(ctx, tx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Down")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *sql.Tx) error); ok {
-		r0 = returnFunc(ctx, tx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockMigration_Down_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Down'
-type MockMigration_Down_Call struct {
-	*mock.Call
-}
-
-// Down is a helper method to define mock.On call
-//   - ctx context.Context
-//   - tx *sql.Tx
-func (_e *MockMigration_Expecter) Down(ctx any, tx any) *MockMigration_Down_Call {
-	return &MockMigration_Down_Call{Call: _e.mock.On("Down", ctx, tx)}
-}
-
-func (_c *MockMigration_Down_Call) Run(run func(ctx context.Context, tx *sql.Tx)) *MockMigration_Down_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *sql.Tx
-		if args[1] != nil {
-			arg1 = args[1].(*sql.Tx)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockMigration_Down_Call) Return(err error) *MockMigration_Down_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockMigration_Down_Call) RunAndReturn(run func(ctx context.Context, tx *sql.Tx) error) *MockMigration_Down_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // Up provides a mock function for the type MockMigration
 func (_mock *MockMigration) Up(ctx context.Context, tx *sql.Tx) error {
 	ret := _mock.Called(ctx, tx)

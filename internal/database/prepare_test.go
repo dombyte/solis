@@ -29,7 +29,7 @@ func schemaVersion(t *testing.T, path string) int {
 	db, err := sql.Open("sqlite", path)
 	require.NoError(t, err)
 	defer func() { _ = db.Close() }()
-	v, err := NewMigrationExecutor(NewMigrationRegistry(), zerolog.Nop()).GetCurrentVersion(context.Background(), db)
+	v, err := NewMigrationExecutor(nil, zerolog.Nop()).GetCurrentVersion(context.Background(), db)
 	require.NoError(t, err)
 	return v
 }
@@ -185,19 +185,11 @@ func TestRunPeriodic_Disabled(t *testing.T) {
 	m.RunPeriodicCleanup(context.Background(), &countingCleaner{})
 }
 
-func TestRegistry_DuplicateIgnored(t *testing.T) {
-	r := NewMigrationRegistry()
-	assert.True(t, r.Register(&v1Stub{}))
-	assert.False(t, r.Register(&v1Stub{}))
-	assert.Len(t, r.GetMigrationsFrom(0), 1)
-}
-
 type v1Stub struct{}
 
-func (v1Stub) Version() int                        { return 1 }
-func (v1Stub) Description() string                 { return "stub" }
-func (v1Stub) Up(context.Context, *sql.Tx) error   { return nil }
-func (v1Stub) Down(context.Context, *sql.Tx) error { return nil }
+func (v1Stub) Version() int                      { return 1 }
+func (v1Stub) Description() string               { return "stub" }
+func (v1Stub) Up(context.Context, *sql.Tx) error { return nil }
 
 func execSQL(t *testing.T, path string, stmts ...string) {
 	t.Helper()

@@ -6,7 +6,7 @@ import (
 	"database/sql"
 )
 
-// Migration represents a database schema migration that can be applied or reverted.
+// Migration represents a database schema migration.
 type Migration interface {
 	// Version returns the target version for this migration.
 	Version() int
@@ -17,9 +17,6 @@ type Migration interface {
 	// Up applies the migration to the database.
 	// This should be implemented as idempotent (safe to run multiple times).
 	Up(ctx context.Context, tx *sql.Tx) error
-
-	// Down reverts the migration (development/debugging only).
-	Down(ctx context.Context, tx *sql.Tx) error
 }
 
 // SchemaVersionTableSQL is the SQL to create the schema version tracking table.
