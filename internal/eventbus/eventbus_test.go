@@ -31,7 +31,7 @@ func empty(ch <-chan Event) bool {
 
 func TestSubscribePublishUnsubscribe(t *testing.T) {
 	b := New()
-	ch, cancel, err := b.Subscribe("a", 4, Coalesce)
+	ch, cancel, err := b.Subscribe("a", 4)
 	require.NoError(t, err)
 
 	b.Publish(Event{Kind: ValuesUpdated, Domain: DomainPoller, Keys: []string{"k"}})
@@ -47,7 +47,7 @@ func TestSubscribePublishUnsubscribe(t *testing.T) {
 
 func TestPublishNeverBlocksOnStuckConsumer(t *testing.T) {
 	b := New()
-	ch, cancel, err := b.Subscribe("stuck", 1, Coalesce)
+	ch, cancel, err := b.Subscribe("stuck", 1)
 	require.NoError(t, err)
 	defer cancel()
 
@@ -69,7 +69,7 @@ func TestPublishNeverBlocksOnStuckConsumer(t *testing.T) {
 
 func TestCoalesceKeepsPeriodClosed(t *testing.T) {
 	b := New()
-	ch, cancel, err := b.Subscribe("agg", 1, Coalesce)
+	ch, cancel, err := b.Subscribe("agg", 1)
 	require.NoError(t, err)
 	defer cancel()
 
@@ -84,25 +84,25 @@ func TestCoalesceKeepsPeriodClosed(t *testing.T) {
 	assert.True(t, empty(ch), "the second ValuesUpdated was dropped")
 }
 
-func TestLosslessDeliversEverythingInOrder(t *testing.T) {
+func TestOverflowDeliversPeriodClosedInOrder(t *testing.T) {
 	b := New()
-	ch, cancel, err := b.Subscribe("lossless", 1, Lossless)
+	ch, cancel, err := b.Subscribe("slow", 1)
 	require.NoError(t, err)
 	defer cancel()
 
 	const n = 50
 	for i := range n {
-		b.Publish(Event{Kind: ValuesUpdated, Keys: []string{string(rune('a' + i%26))}})
+		b.Publish(Event{Kind: PeriodClosed, Day: string(rune('a' + i%26))})
 	}
 	for i := range n {
-		assert.Equal(t, string(rune('a'+i%26)), recv(t, ch).Keys[0])
+		assert.Equal(t, string(rune('a'+i%26)), recv(t, ch).Day)
 	}
 	assert.True(t, empty(ch))
 }
 
 func TestConcurrentPublishers(t *testing.T) {
 	b := New()
-	ch, cancel, err := b.Subscribe("c", 1024, Lossless)
+	ch, cancel, err := b.Subscribe("c", 1024)
 	require.NoError(t, err)
 	defer cancel()
 
@@ -124,14 +124,14 @@ func TestConcurrentPublishers(t *testing.T) {
 
 func TestClose(t *testing.T) {
 	b := New()
-	_, cancel, err := b.Subscribe("x", 0, Coalesce)
+	_, cancel, err := b.Subscribe("x", 0)
 	require.NoError(t, err)
 	assert.False(t, b.Closed())
 	b.Close()
 	assert.True(t, b.Closed())
 	b.Publish(Event{}) // no-op, no panic
 	cancel()
-	_, _, err = b.Subscribe("y", 1, Coalesce)
+	_, _, err = b.Subscribe("y", 1)
 	assert.ErrorIs(t, err, ErrClosed)
 }
 

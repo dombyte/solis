@@ -55,7 +55,7 @@ internal/
   buildinfo/         build info passed down from cmd
   config/            YAML/env config, structural Validate(); domain rules injected by app
   period/            Period (day/month/year keys from one captured instant), rollover window
-  eventbus/          ValuesUpdated, PeriodClosed; Publish never blocks; per-subscriber overflow policy
+  eventbus/          ValuesUpdated, PeriodClosed; non-blocking, full buffer drops ValuesUpdated
   health/            supervisor, component contract, restart budget, ErrHealthFatal, snapshot
   solis/             register table, computed defs, PlanBlocks, Decoder, status/fault maps
   modbus/            TCP/RTU client, reconnect loop, Source slot for the poller

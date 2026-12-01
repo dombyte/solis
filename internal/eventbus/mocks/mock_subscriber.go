@@ -46,8 +46,8 @@ func (_m *MockSubscriber) EXPECT() *MockSubscriber_Expecter {
 }
 
 // Subscribe provides a mock function for the type MockSubscriber
-func (_mock *MockSubscriber) Subscribe(name string, buf int, p eventbus.Policy) (<-chan eventbus.Event, func(), error) {
-	ret := _mock.Called(name, buf, p)
+func (_mock *MockSubscriber) Subscribe(name string, buf int) (<-chan eventbus.Event, func(), error) {
+	ret := _mock.Called(name, buf)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Subscribe")
@@ -56,25 +56,25 @@ func (_mock *MockSubscriber) Subscribe(name string, buf int, p eventbus.Policy) 
 	var r0 <-chan eventbus.Event
 	var r1 func()
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(string, int, eventbus.Policy) (<-chan eventbus.Event, func(), error)); ok {
-		return returnFunc(name, buf, p)
+	if returnFunc, ok := ret.Get(0).(func(string, int) (<-chan eventbus.Event, func(), error)); ok {
+		return returnFunc(name, buf)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string, int, eventbus.Policy) <-chan eventbus.Event); ok {
-		r0 = returnFunc(name, buf, p)
+	if returnFunc, ok := ret.Get(0).(func(string, int) <-chan eventbus.Event); ok {
+		r0 = returnFunc(name, buf)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(<-chan eventbus.Event)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(string, int, eventbus.Policy) func()); ok {
-		r1 = returnFunc(name, buf, p)
+	if returnFunc, ok := ret.Get(1).(func(string, int) func()); ok {
+		r1 = returnFunc(name, buf)
 	} else {
 		if ret.Get(1) != nil {
 			r1 = ret.Get(1).(func())
 		}
 	}
-	if returnFunc, ok := ret.Get(2).(func(string, int, eventbus.Policy) error); ok {
-		r2 = returnFunc(name, buf, p)
+	if returnFunc, ok := ret.Get(2).(func(string, int) error); ok {
+		r2 = returnFunc(name, buf)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -89,12 +89,11 @@ type MockSubscriber_Subscribe_Call struct {
 // Subscribe is a helper method to define mock.On call
 //   - name string
 //   - buf int
-//   - p eventbus.Policy
-func (_e *MockSubscriber_Expecter) Subscribe(name any, buf any, p any) *MockSubscriber_Subscribe_Call {
-	return &MockSubscriber_Subscribe_Call{Call: _e.mock.On("Subscribe", name, buf, p)}
+func (_e *MockSubscriber_Expecter) Subscribe(name any, buf any) *MockSubscriber_Subscribe_Call {
+	return &MockSubscriber_Subscribe_Call{Call: _e.mock.On("Subscribe", name, buf)}
 }
 
-func (_c *MockSubscriber_Subscribe_Call) Run(run func(name string, buf int, p eventbus.Policy)) *MockSubscriber_Subscribe_Call {
+func (_c *MockSubscriber_Subscribe_Call) Run(run func(name string, buf int)) *MockSubscriber_Subscribe_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 string
 		if args[0] != nil {
@@ -104,14 +103,9 @@ func (_c *MockSubscriber_Subscribe_Call) Run(run func(name string, buf int, p ev
 		if args[1] != nil {
 			arg1 = args[1].(int)
 		}
-		var arg2 eventbus.Policy
-		if args[2] != nil {
-			arg2 = args[2].(eventbus.Policy)
-		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
@@ -122,7 +116,7 @@ func (_c *MockSubscriber_Subscribe_Call) Return(eventCh <-chan eventbus.Event, f
 	return _c
 }
 
-func (_c *MockSubscriber_Subscribe_Call) RunAndReturn(run func(name string, buf int, p eventbus.Policy) (<-chan eventbus.Event, func(), error)) *MockSubscriber_Subscribe_Call {
+func (_c *MockSubscriber_Subscribe_Call) RunAndReturn(run func(name string, buf int) (<-chan eventbus.Event, func(), error)) *MockSubscriber_Subscribe_Call {
 	_c.Call.Return(run)
 	return _c
 }

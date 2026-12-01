@@ -58,7 +58,7 @@ func TestWritesPublishEvents(t *testing.T) {
 
 func TestEventsReachBusSubscriber(t *testing.T) {
 	bus := eventbus.New()
-	ch, cancel, err := bus.Subscribe("test", 4, eventbus.Coalesce)
+	ch, cancel, err := bus.Subscribe("test", 4)
 	require.NoError(t, err)
 	defer cancel()
 

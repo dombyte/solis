@@ -108,7 +108,7 @@ func (a *Aggregator) Start(ctx context.Context) error {
 	if a.stopped || a.cancel != nil {
 		return nil
 	}
-	events, unsub, err := a.d.Bus.Subscribe(subscriberName, eventBuffer, eventbus.Coalesce)
+	events, unsub, err := a.d.Bus.Subscribe(subscriberName, eventBuffer)
 	if err != nil {
 		return err
 	}

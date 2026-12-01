@@ -114,7 +114,7 @@ func (h *Hub) Start(ctx context.Context) error {
 	if h.stopped || h.cancel != nil {
 		return nil
 	}
-	events, unsub, err := h.d.Bus.Subscribe(subscriberName, eventBuffer, eventbus.Coalesce)
+	events, unsub, err := h.d.Bus.Subscribe(subscriberName, eventBuffer)
 	if err != nil {
 		return err
 	}

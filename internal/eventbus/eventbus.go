@@ -55,17 +55,6 @@ type Event struct {
 	Day string
 }
 
-// Policy decides what happens when a subscriber's buffer is full.
-type Policy int
-
-const (
-	// Coalesce drops ValuesUpdated events on overflow: consumers read current state, so
-	// an already-queued event covers the dropped one. PeriodClosed is never dropped.
-	Coalesce Policy = iota
-	// Lossless queues every event in an unbounded overflow list.
-	Lossless
-)
-
 // Publisher publishes events; Publish never blocks.
 type Publisher interface {
 	Publish(e Event)
@@ -73,8 +62,10 @@ type Publisher interface {
 
 // Subscriber registers consumers.
 type Subscriber interface {
-	// Subscribe returns a channel of events and a cancel function that releases it.
-	Subscribe(name string, buf int, p Policy) (<-chan Event, func(), error)
+	// Subscribe returns a channel of events and a cancel function that releases it. On a
+	// full buffer ValuesUpdated events are dropped (consumers read current state, so a
+	// queued event covers them); PeriodClosed is never dropped.
+	Subscribe(name string, buf int) (<-chan Event, func(), error)
 }
 
 // Bus implements Publisher and Subscriber.
@@ -91,7 +82,6 @@ func New() *Bus {
 
 type subscription struct {
 	name     string
-	policy   Policy
 	ch       chan Event
 	mu       sync.Mutex
 	overflow []Event
@@ -101,12 +91,12 @@ type subscription struct {
 }
 
 // Subscribe registers a consumer with a buffered channel of size buf (min 1).
-func (b *Bus) Subscribe(name string, buf int, p Policy) (<-chan Event, func(), error) {
+func (b *Bus) Subscribe(name string, buf int) (<-chan Event, func(), error) {
 	if buf < 1 {
 		buf = 1
 	}
 	s := &subscription{
-		name: name, policy: p, ch: make(chan Event, buf),
+		name: name, ch: make(chan Event, buf),
 		kick: make(chan struct{}, 1), done: make(chan struct{}),
 	}
 	b.mu.Lock()
@@ -139,7 +129,7 @@ func (b *Bus) Publish(e Event) {
 	}
 }
 
-// deliver tries a direct send, falling back to the overflow list (or, for a coalesced
+// deliver tries a direct send, falling back to the overflow list (or, for
 // ValuesUpdated, dropping the event).
 func (s *subscription) deliver(e Event) {
 	s.mu.Lock()
@@ -152,7 +142,7 @@ func (s *subscription) deliver(e Event) {
 		default:
 		}
 	}
-	if s.policy == Coalesce && e.Kind == ValuesUpdated {
+	if e.Kind == ValuesUpdated {
 		return
 	}
 	s.mu.Lock()

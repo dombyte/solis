@@ -107,7 +107,7 @@ func newEnv(t *testing.T, start time.Time) *env {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = st.Close() })
 	bus := eventbus.New()
-	events, unsub, err := bus.Subscribe("test", 64, eventbus.Lossless)
+	events, unsub, err := bus.Subscribe("test", 64)
 	require.NoError(t, err)
 	t.Cleanup(unsub)
 
