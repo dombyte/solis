@@ -418,7 +418,8 @@ solis.Register{
 ### Frontend
 
 - Live data only via WebSocket: components call `useSubscription(keys)`; the client
-  ref-counts keys and re-subscribes on reconnect. History via REST.
+  ref-counts keys and re-subscribes on reconnect. A key nobody held is emptied in the
+  store when subscribed again (the snapshot leaves out dropped keys). History via REST.
 - Register metadata: `src/lib/config/data.ts` (single UI source of truth).
 - Reports (`src/pages/Reports.tsx`): [Period ▾] → [Compare with ▾] (both show their
   dates), preview from `/api/report` JSON, PDF/CSV downloads fetched as blobs (server

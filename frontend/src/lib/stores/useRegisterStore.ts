@@ -21,6 +21,8 @@ interface RegisterStoreState {
   applyWsValues: (values: Record<string, WsValueDTO>, ts?: string, removed?: string[]) => void;
   setConnected: (connected: boolean) => void;
   clearValues: () => void;
+  /** Empties the values of these register keys. */
+  clearKeys: (keys: string[]) => void;
 
   // Getters
   getRegisterById: (id: string) => RegisterMetadata | undefined;
@@ -126,6 +128,22 @@ function resolveRegisterMetadata(
   };
 }
 
+/** Sets the values of keys to null in `values`; true when one of them had a value. */
+function emptyKeys(
+  values: Map<string, RegisterValue>,
+  metadataByKey: Map<string, RegisterMetadata>,
+  keys: string[],
+): boolean {
+  let changed = false;
+  for (const key of keys) {
+    const reg = metadataByKey.get(key);
+    if (!reg || values.get(reg.id)?.value === null) continue;
+    values.set(reg.id, { key, id: reg.id, value: null, unit: reg.unit });
+    changed = true;
+  }
+  return changed;
+}
+
 export const useRegisterStore = create<RegisterStoreState>((set, get) => ({
   // Initialize maps
   registerMetadata: new Map(),
@@ -171,16 +189,10 @@ export const useRegisterStore = create<RegisterStoreState>((set, get) => ({
   applyWsValues: (values, ts, removed) => {
     const metadataByKey = get().registerMetadataByKey;
     const updates = new Map(get().registerValues);
-    let changed = false;
 
     // Keys the server no longer has a value for: empty them (like a disconnect does) so
     // the UI shows "no data" instead of a stale value.
-    removed?.forEach((key) => {
-      const reg = metadataByKey.get(key);
-      if (!reg || updates.get(reg.id)?.value === null) return;
-      updates.set(reg.id, { key, id: reg.id, value: null, unit: reg.unit });
-      changed = true;
-    });
+    let changed = emptyKeys(updates, metadataByKey, removed ?? []);
 
     Object.entries(values).forEach(([key, dto]) => {
       const reg = metadataByKey.get(key);
@@ -215,6 +227,11 @@ export const useRegisterStore = create<RegisterStoreState>((set, get) => ({
       registerValues: updates,
       lastUpdated: ts ? new Date(ts) : new Date(),
     });
+  },
+
+  clearKeys: (keys) => {
+    const updates = new Map(get().registerValues);
+    if (emptyKeys(updates, get().registerMetadataByKey, keys)) set({ registerValues: updates });
   },
 
   setConnected: (connected) => set({ isConnected: connected }),

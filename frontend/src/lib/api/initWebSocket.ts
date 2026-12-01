@@ -32,6 +32,9 @@ export function initWebSocket(): void {
   initialized = true;
 
   websocketClient.onMessage(handleMessage);
+  // Nothing updated these keys while nobody subscribed, and the snapshot leaves out keys
+  // the server dropped meanwhile: forget the old values until it arrives.
+  websocketClient.onSubscribe(keys => useRegisterStore.getState().clearKeys(keys));
   websocketClient.onConnect(() => useRegisterStore.getState().setConnected(true));
   // Live values are only trustworthy while connected: clear them on disconnect so the
   // dashboard shows "no data" (grayed) instead of frozen numbers, and so a reconnect

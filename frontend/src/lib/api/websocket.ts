@@ -52,6 +52,7 @@ class SolisWebSocket {
   private listeners: Set<MessageListener> = new Set();
   private onConnectCallbacks: (() => void)[] = [];
   private onDisconnectCallbacks: (() => void)[] = [];
+  private onSubscribeCallbacks: ((keys: string[]) => void)[] = [];
   private subscriptions: Map<string, number> = new Map();
 
   constructor(url?: string) {
@@ -269,6 +270,11 @@ class SolisWebSocket {
     };
   }
 
+  /** Called with the keys new to the active set, before their `subscribe` is sent. */
+  onSubscribe(callback: (keys: string[]) => void): void {
+    this.onSubscribeCallbacks.push(callback);
+  }
+
   send(message: unknown): void {
     if (this.ws && this.connected && this.ws.readyState === WebSocket.OPEN) {
       try {
@@ -294,6 +300,7 @@ class SolisWebSocket {
       if (count === 0) newKeys.push(key);
     }
     if (newKeys.length > 0) {
+      this.onSubscribeCallbacks.forEach(cb => cb(newKeys));
       this.send({ type: 'subscribe', keys: newKeys });
     }
 
