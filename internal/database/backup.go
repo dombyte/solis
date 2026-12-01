@@ -44,6 +44,10 @@ const backupStampLayout = "20060102_150405"
 // older, so rotation might delete the newest one.
 const utcStampSuffix = "Z"
 
+// partialSuffix marks a backup still being written; only a verified copy loses it, so a
+// crash never leaves a broken file that counts as a backup.
+const partialSuffix = ".tmp"
+
 // backupFilePerm is the permission of backup files (owner read/write only).
 const backupFilePerm = 0o600
 
@@ -144,15 +148,57 @@ func createSQLiteBackup(ctx context.Context, sourcePath, destPath string,
 		return err
 	}
 	defer closeInto(&err, conn, "connection")
-	if err := finishBackup(ctx, conn, destPath); err != nil {
-		// A copy that was not finished and verified must not stay: the rotation would
-		// count it as a backup and delete a good one for it.
-		if rmErr := removeBackupFiles(destPath); rmErr != nil {
+	return writeVerified(ctx, conn, destPath, log)
+}
+
+// writeVerified copies into a partial file and renames it to destPath only once it is
+// finished and verified.
+func writeVerified(ctx context.Context, conn *sql.Conn, destPath string,
+	log zerolog.Logger,
+) error {
+	partial := destPath + partialSuffix
+	if err := finishBackup(ctx, conn, partial); err != nil {
+		if rmErr := removeBackupFiles(partial); rmErr != nil {
 			log.Warn().Err(rmErr).Msg("failed to remove incomplete backup file")
 		}
 		return err
 	}
-	return verifyBackupFile(ctx, destPath, log)
+	if err := verifyBackupFile(ctx, partial, log); err != nil {
+		return err
+	}
+	if err := os.Rename(partial, destPath); err != nil {
+		return fmt.Errorf("rename finished backup: %w", err)
+	}
+	return nil
+}
+
+// removePartialBackups deletes what an interrupted backup of this database left behind
+// (partial file and sidecars). Backups never run concurrently (server goroutine order,
+// maintenance flock), so no live copy is hit.
+func removePartialBackups(dbPath string, log zerolog.Logger) {
+	dir := filepath.Join(filepath.Dir(dbPath), "backups")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			log.Warn().Err(err).Msg("failed to look for incomplete backups")
+		}
+		return
+	}
+	for _, e := range entries {
+		if !isOwnPartial(filepath.Base(dbPath), e.Name()) {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
+			log.Warn().Err(err).Msg("failed to remove incomplete backup file")
+		}
+	}
+}
+
+// isOwnPartial reports whether name is a partial backup (or sidecar) of database dbName.
+func isOwnPartial(dbName, name string) bool {
+	rest, own := strings.CutPrefix(name, dbName+".")
+	stem, _, partial := strings.Cut(rest, partialSuffix)
+	return own && partial && strings.HasSuffix(stem, ".backup") && isOwnBackupRest(stem)
 }
 
 // finishBackup copies the database into destPath and makes the copy a standalone,
@@ -334,6 +380,8 @@ func WriteBackup(ctx context.Context, dbPath string, now time.Time, log zerolog.
 		}
 		return "", fmt.Errorf("stat database file: %w", err)
 	}
+
+	removePartialBackups(dbPath, log)
 
 	// createSQLiteBackup creates the backups directory (the destination's parent).
 	backupPath := GenerateBackupFilename(dbPath, now)

@@ -545,7 +545,8 @@ solis.Register{
   disconnected or connected but not answering.
 - **Backup schedule:** `storage.backup_interval` counts from the newest existing backup,
   not from process start (first run: at once), so frequent restarts never postpone it.
-  A backup that was not finished and verified is deleted, never left for the rotation.
+  A backup is written as `<name>.backup.tmp` and renamed only once finished and verified;
+  a failed one is deleted, and the next backup removes what a crash left.
 - **Storage probe:** the single connection can be busy (VACUUM, slow disk), so the storage
   is `Recovering` (degraded) on a failed ping and `Failed` (fatal) only after 3 in a row.
 - **Embedded web assets:** archives and image ship only the binary; dists are build inputs.

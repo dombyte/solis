@@ -198,7 +198,19 @@ func TestCreateSQLiteBackup_RemovesUnfinishedCopy(t *testing.T) {
 	require.NoError(t, createTestDB(src))
 	// The destination path is a directory: the copy fails and nothing is left behind.
 	dest := filepath.Join(dir, "dest.backup")
-	require.NoError(t, os.Mkdir(dest, 0o750))
+	require.NoError(t, os.Mkdir(dest+partialSuffix, 0o750))
 	err := createSQLiteBackup(context.Background(), src, dest, zerolog.Nop())
 	assert.ErrorContains(t, err, "SQLite backup failed")
+	assert.NoFileExists(t, dest)
+}
+
+func TestCreateSQLiteBackup_RenameFailure(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	src := filepath.Join(dir, "src.db")
+	require.NoError(t, createTestDB(src))
+	dest := filepath.Join(dir, "dest.backup")
+	require.NoError(t, os.Mkdir(dest, 0o750))
+	err := createSQLiteBackup(context.Background(), src, dest, zerolog.Nop())
+	assert.ErrorContains(t, err, "rename finished backup")
 }

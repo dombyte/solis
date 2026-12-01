@@ -225,3 +225,31 @@ func TestListBackups(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, empty, "missing backups directory is an empty list")
 }
+
+// A copy interrupted by a crash must never count as a backup, and the next backup
+// removes it (only this database's).
+func TestWriteBackup_RemovesInterruptedCopies(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "solis.db")
+	execSQL(t, path, `CREATE TABLE t (id INTEGER)`)
+	backups := filepath.Join(dir, "backups")
+	require.NoError(t, os.MkdirAll(backups, 0o750))
+	stale := filepath.Join(backups, "solis.db.20260101_000000_000Z.backup.tmp")
+	journal := stale + "-journal"
+	foreign := filepath.Join(backups, "solis.db.old.20260101_000000_000Z.backup.tmp")
+	for _, f := range []string{stale, journal, foreign} {
+		require.NoError(t, os.WriteFile(f, []byte("half"), 0o600))
+	}
+	listed, err := ListBackups(path)
+	require.NoError(t, err)
+	assert.Empty(t, listed)
+
+	done, err := WriteBackup(context.Background(), path, time.Now(), zerolog.Nop())
+	require.NoError(t, err)
+	assert.NoFileExists(t, stale)
+	assert.NoFileExists(t, journal)
+	assert.FileExists(t, foreign)
+	left, err := filepath.Glob(filepath.Join(backups, "solis.db.2*"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{done}, left)
+}
