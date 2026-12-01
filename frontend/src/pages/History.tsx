@@ -8,6 +8,7 @@ import { Button } from '../components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from '../components/ui/sheet';
 import { useHistory } from '../lib/hooks/useHistory';
 import { useHistoryPrefs } from '../lib/hooks/useHistoryPrefs';
+import { useToday } from '../lib/hooks/useToday';
 import { Page } from '../components/layout/Page';
 import { rangeFromDates, resolveRange } from '../lib/utils/historyRange';
 import { Menu, RefreshCw, RotateCcw } from 'lucide-react';
@@ -27,10 +28,11 @@ export function History(): React.ReactElement {
 
   const { data, isLoading, error, loadHistory, clearHistory } = useHistory();
 
-  // Presets resolve against today on every load, so "last 30 days" moves with the calendar.
+  // Presets resolve against today, so "last 30 days" moves with the calendar.
+  const today = useToday();
   const { start: startDate, end: endDate } = useMemo(
-    () => resolveRange(rangeChoice, period, new Date()),
-    [rangeChoice, period],
+    () => resolveRange(rangeChoice, period, today),
+    [rangeChoice, period, today],
   );
   const activePreset = 'preset' in rangeChoice ? rangeChoice.preset : undefined;
 
