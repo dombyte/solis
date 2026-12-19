@@ -85,7 +85,7 @@ jobs:
 
       # Lint + formatting (gofumpt, goimports) from .golangci.yml; covers function
       # length, complexity, magic numbers, global state and the panic policy.
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.15.0
           args: --config .golangci.yml
