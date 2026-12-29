@@ -5,6 +5,12 @@
 
 # Solis Monitor
 
+> [!WARNING]
+> **This project is deprecated.** This is the final release. Please switch to its successor,
+> [Pvmon](https://github.com/dombyte/pvmon). There will be no further features, bug fixes or
+> security updates here, including dependency updates. You can keep using it at your own risk.
+
+
 A self-hosted dashboard for Solis hybrid inverters. It reads the inverter over Modbus (TCP or
 RS485), keeps your daily, monthly, yearly and total energy history, and shows live power flow
 in the browser.
